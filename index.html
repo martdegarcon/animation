@@ -2,13 +2,15 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<title>Белая гора — hero, замедлено 2x и порезано на 3 сцены</title>
+<title>Белая гора — hero, CapCut 60fps реэкспорт + GSAP + Lenis</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { background: #0d0c0a; }
   body { font-family: 'Manrope', sans-serif; }
+  html.lenis, html.lenis body { height: auto; }
+  .lenis.lenis-smooth { scroll-behavior: auto !important; }
 
   .note {
     position: fixed; top: 0; left: 0; right: 0; z-index: 50;
@@ -25,7 +27,7 @@
   .loader-fill { height: 100%; width: 0%; background: #e9c983; transition: width .1s linear; }
   .loader-text { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: rgba(240,236,226,.6); }
 
-  .hero-scroll { height: 420vh; position: relative; }
+  .hero-scroll { height: 550vh; position: relative; }
   .hero-sticky { position: sticky; top: 0; height: 100vh; width: 100%; overflow: hidden; background: #0d0c0a; }
   canvas#stage { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 
@@ -85,11 +87,11 @@
 <body>
 
 <div class="loader" id="loader">
-  <div class="loader-text" id="loaderText">Загрузка кадров… 0%</div>
+  <div class="loader-text" id="loaderText">Загрузка кадров (CapCut 60fps)… 0%</div>
   <div class="loader-track"><div class="loader-fill" id="loaderFill"></div></div>
 </div>
 
-<div class="note">Прототип: исходные 5 сек замедлены (mci-интерполяция) до ~9.8 сек и порезаны на 3 сцены — 72 + 39 + 124 = 235 кадров, каждая сцена своя папка, привязана к своей стадии текста</div>
+<div class="note">Прототип: + кросс-дисолв между соседними кадрами на canvas в реальном времени (без пере-рендера видео) — при быстром скролле кадры мягко перетекают друг в друга вместо жёсткой смены</div>
 
 <div class="hero-scroll" id="heroScroll">
   <div class="hero-sticky">
@@ -127,28 +129,25 @@
   <p>Здесь hero-секция заканчивается и начинается остальной контент сайта.</p>
 </div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
+
 <script>
-const SCENES = [
-  { dir: 'seq_A', count: 72,  duration: 3.000,
-    eyebrow: "Белая гора", headline: "Ближе к Белухе.<br>Дальше от толпы.",
+const FRAME_COUNT = 304;
+const framePath = i => 'seq_capcut_4k/f_' + String(i).padStart(3, '0') + '.jpg';
+
+const stages = [
+  { at: 0.00, eyebrow: "Белая гора", headline: "Ближе к Белухе.<br>Дальше от толпы.",
     right: "5 км до ближайших соседей — и один перелёт до священной горы", cta: "" },
-  { dir: 'seq_B', count: 39,  duration: 1.625,
-    eyebrow: "Место, не для всех", headline: "Дикая природа.<br>Домашний комфорт.",
+  { at: 0.34, eyebrow: "Место, не для всех", headline: "Дикая природа.<br>Домашний комфорт.",
     right: "9 авторских студий у подножия Белухи", cta: "" },
-  { dir: 'seq_C', count: 124, duration: 5.167,
-    eyebrow: "Место силы", headline: "Это не поездка.<br>Это состояние.",
+  { at: 0.67, eyebrow: "Место силы", headline: "Это не поездка.<br>Это состояние.",
     right: "", cta: "Смотреть номера →" }
 ];
 
-const totalDuration = SCENES.reduce((s, sc) => s + sc.duration, 0);
-let acc = 0;
-SCENES.forEach(sc => { sc.start = acc / totalDuration; acc += sc.duration; sc.end = acc / totalDuration; });
-
-const TOTAL_FRAMES = SCENES.reduce((s, sc) => s + sc.count, 0);
-
 const canvas = document.getElementById('stage');
 const ctx = canvas.getContext('2d');
-const wrap = document.getElementById('heroScroll');
 const railFill = document.getElementById('railFill');
 const scrollHint = document.getElementById('scrollHint');
 const eyebrow = document.getElementById('eyebrow');
@@ -161,27 +160,25 @@ const loader = document.getElementById('loader');
 const loaderFill = document.getElementById('loaderFill');
 const loaderText = document.getElementById('loaderText');
 
+const images = new Array(FRAME_COUNT);
 let loadedCount = 0;
 const loadPromises = [];
 
-SCENES.forEach(sc => {
-  sc.images = new Array(sc.count);
-  for (let i = 1; i <= sc.count; i++) {
-    const img = new Image();
-    img.src = sc.dir + '/f_' + String(i).padStart(3, '0') + '.jpg';
-    sc.images[i - 1] = img;
-    const p = (img.decode ? img.decode().catch(() => new Promise(res => { img.onload = img.onerror = res; })) : new Promise(res => { img.onload = img.onerror = res; }))
-      .then(() => {
-        loadedCount++;
-        const pct = Math.round((loadedCount / TOTAL_FRAMES) * 100);
-        loaderFill.style.width = pct + '%';
-        loaderText.textContent = 'Декодирование кадров… ' + pct + '%';
-      });
-    loadPromises.push(p);
-  }
-});
+for (let i = 1; i <= FRAME_COUNT; i++) {
+  const img = new Image();
+  img.src = framePath(i);
+  images[i - 1] = img;
+  const p = (img.decode ? img.decode().catch(() => new Promise(res => { img.onload = img.onerror = res; })) : new Promise(res => { img.onload = img.onerror = res; }))
+    .then(() => {
+      loadedCount++;
+      const pct = Math.round((loadedCount / FRAME_COUNT) * 100);
+      loaderFill.style.width = pct + '%';
+      loaderText.textContent = 'Загрузка кадров… ' + pct + '%';
+    });
+  loadPromises.push(p);
+}
 
-const CANVAS_SCALE = Math.min(devicePixelRatio || 1, 1.5);
+const CANVAS_SCALE = Math.min(window.devicePixelRatio || 1, 2);
 function resizeCanvas() {
   canvas.width = window.innerWidth * CANVAS_SCALE;
   canvas.height = window.innerHeight * CANVAS_SCALE;
@@ -190,32 +187,41 @@ resizeCanvas();
 window.addEventListener('resize', resizeCanvas);
 
 let lastKey = '';
-function drawFrame(sceneIdx, frameIdx, force) {
-  const key = sceneIdx + ':' + frameIdx;
-  if (key === lastKey && !force) return;
-  const img = SCENES[sceneIdx].images[frameIdx];
-  if (!img || !img.naturalWidth) return;
-  lastKey = key;
-  const cw = canvas.width, ch = canvas.height;
+function drawCover(img, cw, ch) {
   const iw = img.naturalWidth, ih = img.naturalHeight;
   const scale = Math.max(cw / iw, ch / ih);
   const dw = iw * scale, dh = ih * scale;
   const dx = (cw - dw) / 2, dy = (ch - dh) / 2;
-  ctx.clearRect(0, 0, cw, ch);
   ctx.drawImage(img, dx, dy, dw, dh);
 }
-
-Promise.all(loadPromises).then(() => {
-  drawFrame(0, 0, true);
-  loader.style.opacity = '0';
-  setTimeout(() => loader.style.display = 'none', 500);
-});
+function drawFrame(floatIdx, force) {
+  const maxI = FRAME_COUNT - 1;
+  const clamped = Math.min(maxI, Math.max(0, floatIdx));
+  const i0 = Math.floor(clamped);
+  const i1 = Math.min(maxI, i0 + 1);
+  const t = clamped - i0;
+  const key = i0 + ':' + Math.round(t * 20);
+  if (key === lastKey && !force) return;
+  const imgA = images[i0];
+  if (!imgA || !imgA.naturalWidth) return;
+  lastKey = key;
+  const cw = canvas.width, ch = canvas.height;
+  ctx.clearRect(0, 0, cw, ch);
+  ctx.globalAlpha = 1;
+  drawCover(imgA, cw, ch);
+  const imgB = images[i1];
+  if (t > 0.01 && i1 !== i0 && imgB && imgB.naturalWidth) {
+    ctx.globalAlpha = t;
+    drawCover(imgB, cw, ch);
+    ctx.globalAlpha = 1;
+  }
+}
 
 let currentStage = -1;
 function setStage(i) {
   if (i === currentStage) return;
   currentStage = i;
-  const s = SCENES[i];
+  const s = stages[i];
   eyebrow.classList.remove('show');
   headline.classList.remove('show');
   rightLine.classList.remove('show');
@@ -233,40 +239,47 @@ function setStage(i) {
   stageNum.textContent = '0' + (i + 1);
 }
 
-let targetProgress = 0;
-let currentProgress = 0;
-const EASE = 0.1;
-
-function getTargetProgress() {
-  const rect = wrap.getBoundingClientRect();
-  const total = rect.height - window.innerHeight;
-  const scrolled = -rect.top;
-  return Math.min(1, Math.max(0, scrolled / total));
+function renderAtProgress(progress) {
+  const floatIdx = progress * (FRAME_COUNT - 1);
+  drawFrame(floatIdx);
+  railFill.style.height = (progress * 100) + '%';
+  scrollHint.style.opacity = progress > 0.02 ? 0 : 1;
+  let stageIdx = 0;
+  for (let i = 0; i < stages.length; i++) if (progress >= stages[i].at) stageIdx = i;
+  setStage(stageIdx);
 }
 
-function loop() {
-  targetProgress = getTargetProgress();
-  currentProgress += (targetProgress - currentProgress) * EASE;
-  if (Math.abs(targetProgress - currentProgress) < 0.0006) currentProgress = targetProgress;
+Promise.all(loadPromises).then(() => {
+  drawFrame(0.0001, true);
+  loader.style.opacity = '0';
+  setTimeout(() => loader.style.display = 'none', 500);
+  initScroll();
+});
 
-  let sceneIdx = SCENES.length - 1;
-  for (let i = 0; i < SCENES.length; i++) {
-    if (currentProgress >= SCENES[i].start && currentProgress < SCENES[i].end) { sceneIdx = i; break; }
-  }
-  const sc = SCENES[sceneIdx];
-  const local = (currentProgress - sc.start) / (sc.end - sc.start);
-  const frameIdx = Math.min(sc.count - 1, Math.max(0, Math.round(local * (sc.count - 1))));
-  drawFrame(sceneIdx, frameIdx);
+function initScroll() {
+  gsap.registerPlugin(ScrollTrigger);
 
-  railFill.style.height = (currentProgress * 100) + '%';
-  scrollHint.style.opacity = currentProgress > 0.02 ? 0 : 1;
+  const lenis = new Lenis({
+    duration: 1.1,
+    easing: (t) => 1 - Math.pow(1 - t, 3),
+    smoothWheel: true,
+    smoothTouch: false,
+    autoRaf: false
+  });
 
-  setStage(sceneIdx);
+  lenis.on('scroll', ScrollTrigger.update);
 
-  requestAnimationFrame(loop);
+  gsap.ticker.add((time) => { lenis.raf(time * 1000); });
+  gsap.ticker.lagSmoothing(0);
+
+  ScrollTrigger.create({
+    trigger: '#heroScroll',
+    start: 'top top',
+    end: 'bottom bottom',
+    scrub: 1,
+    onUpdate: (self) => renderAtProgress(self.progress)
+  });
 }
-
-requestAnimationFrame(loop);
 </script>
 
 </body>
