@@ -319,10 +319,9 @@ html.nav-open .site-nav {
 .site-nav-inner {
   pointer-events: none;
   position: relative;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  display: flex;
   align-items: center;
-  column-gap: clamp(12px, 2vw, 32px);
+  gap: clamp(12px, 2vw, 32px);
   width: 100%;
   max-width: var(--max);
   margin: 0 auto;
@@ -345,7 +344,7 @@ html.nav-open .site-nav {
 }
 
 .nav-logo {
-  grid-column: 1;
+  flex: 0 0 auto;
   font-size: 28px;
   font-weight: 600;
   letter-spacing: -0.03em;
@@ -360,7 +359,7 @@ html.nav-open .site-nav {
 }
 
 .nav-links {
-  grid-column: 2;
+  flex: 1 1 auto;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -385,10 +384,11 @@ html.nav-open .site-nav {
 }
 
 .nav-aside {
-  grid-column: 3;
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   gap: 12px;
+  margin-left: auto;
 }
 
 .nav-phone {
@@ -453,10 +453,13 @@ html.nav-open .site-nav {
 
 .nav-burger {
   display: none;
-  width: 28px;
-  height: 18px;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
   flex-direction: column;
-  justify-content: space-between;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
   background: transparent;
   border: none;
   padding: 0;
@@ -467,6 +470,7 @@ html.nav-open .site-nav {
 
 .nav-burger span {
   display: block;
+  width: 22px;
   height: 2px;
   background: #f2ede2;
   transition: transform 0.3s ease, opacity 0.2s;
@@ -474,7 +478,7 @@ html.nav-open .site-nav {
 }
 
 html.nav-open .nav-burger span:nth-child(1) {
-  transform: translateY(8px) rotate(45deg);
+  transform: translateY(7px) rotate(45deg);
 }
 
 html.nav-open .nav-burger span:nth-child(2) {
@@ -482,7 +486,7 @@ html.nav-open .nav-burger span:nth-child(2) {
 }
 
 html.nav-open .nav-burger span:nth-child(3) {
-  transform: translateY(-8px) rotate(-45deg);
+  transform: translateY(-7px) rotate(-45deg);
 }
 
 /* Mobile drawer */
@@ -2707,9 +2711,8 @@ html.nav-open {
 
   .site-nav-inner {
     height: 72px;
-    column-gap: clamp(12px, 1.5vw, 20px);
-    padding: 0 12px 0 22px;
-    overflow: visible;
+    gap: clamp(12px, 1.5vw, 20px);
+    padding: 0 16px 0 22px;
   }
 
   .hero-ticker {
@@ -2892,9 +2895,8 @@ html.nav-open {
     display: flex;
   }
 
-  .site-nav-inner {
-    grid-template-columns: 1fr auto auto;
-    column-gap: 12px;
+  .nav-aside {
+    gap: 10px;
   }
 
   .room-slide {
@@ -2920,14 +2922,18 @@ html.nav-open {
   }
 
   .site-nav-inner {
-    grid-template-columns: 1fr auto auto;
     height: 58px;
-    padding: 0 12px 0 18px;
-    overflow: visible;
+    padding: 0 10px 0 18px;
+    gap: 10px;
   }
 
   .nav-aside {
     gap: 8px;
+  }
+
+  .nav-burger {
+    width: 40px;
+    height: 40px;
   }
 
   .nav-cta {
@@ -3216,10 +3222,6 @@ html.nav-open {
 @media (max-width: 420px) {
   .nav-cta {
     display: none;
-  }
-
-  .site-nav-inner {
-    grid-template-columns: 1fr auto;
   }
 }
 
