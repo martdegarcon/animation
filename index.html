@@ -1,286 +1,909 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<title>Белая гора — hero, CapCut 60fps реэкспорт + GSAP + Lenis</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
-<style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { background: #0d0c0a; }
-  body { font-family: 'Manrope', sans-serif; }
-  html.lenis, html.lenis body { height: auto; }
-  .lenis.lenis-smooth { scroll-behavior: auto !important; }
-
-  .note {
-    position: fixed; top: 0; left: 0; right: 0; z-index: 50;
-    background: #e9c983; color: #241d0f; font-size: 13px;
-    text-align: center; padding: 8px 12px; letter-spacing: .02em;
-  }
-
-  .loader {
-    position: fixed; inset: 0; z-index: 100; background: #0d0c0a;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 18px; transition: opacity .5s ease;
-  }
-  .loader-track { width: 260px; height: 2px; background: rgba(240,236,226,.15); border-radius: 2px; overflow: hidden; }
-  .loader-fill { height: 100%; width: 0%; background: #e9c983; transition: width .1s linear; }
-  .loader-text { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: rgba(240,236,226,.6); }
-
-  .hero-scroll { height: 550vh; position: relative; }
-  .hero-sticky { position: sticky; top: 0; height: 100vh; width: 100%; overflow: hidden; background: #0d0c0a; }
-  canvas#stage { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-
-  .grad-top { position: absolute; top: 0; left: 0; right: 0; height: 160px; z-index: 3;
-    background: linear-gradient(180deg, rgba(0,0,0,.6), rgba(0,0,0,0)); pointer-events: none; }
-  .grad-bl { position: absolute; left: 0; bottom: 0; width: 640px; height: 340px; z-index: 3;
-    background: radial-gradient(ellipse at bottom left, rgba(0,0,0,.55), rgba(0,0,0,0) 70%); pointer-events: none; }
-  .grad-br { position: absolute; right: 0; bottom: 0; width: 520px; height: 260px; z-index: 3;
-    background: radial-gradient(ellipse at bottom right, rgba(0,0,0,.5), rgba(0,0,0,0) 70%); pointer-events: none; }
-
-  .nav { position: absolute; top: 0; left: 0; right: 0; z-index: 5;
-    display: flex; align-items: center; justify-content: space-between; padding: 34px 56px; }
-  .logo { font-family: 'Cormorant Garamond', serif; font-size: 22px; letter-spacing: .1em; color: #f2ede2; font-weight: 600; }
-  .navright { display: flex; align-items: center; gap: 26px; }
-  .menu { display: flex; gap: 26px; list-style: none; }
-  .menu li { font-size: 12px; letter-spacing: .06em; color: #e8e3d8; text-transform: uppercase; opacity: .8; }
-  .book-btn { border: 1px solid #c9a24b; color: #e9c983; background: transparent;
-    font-size: 11px; letter-spacing: .1em; text-transform: uppercase; padding: 10px 20px; border-radius: 2px; }
-
-  .corner-left { position: absolute; left: 56px; bottom: 64px; z-index: 4; width: 460px; }
-  .eyebrow { font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: #e9c983;
-    margin-bottom: 14px; display: flex; align-items: center; gap: 10px;
-    opacity: 0; transform: translateY(10px); transition: opacity .6s ease, transform .6s ease; }
-  .eyebrow.show { opacity: 1; transform: translateY(0); }
-  .eyebrow::before { content:''; width: 26px; height: 1px; background:#e9c983; display:inline-block; }
-  h1 { font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: 40px; line-height: 1.16; color: #f7f3e9;
-    opacity: 0; transform: translateY(10px); transition: opacity .6s ease .05s, transform .6s ease .05s; }
-  h1.show { opacity: 1; transform: translateY(0); }
-
-  .corner-right { position: absolute; right: 56px; bottom: 64px; z-index: 4; text-align: right;
-    display: flex; flex-direction: column; align-items: flex-end; gap: 16px; }
-  .right-line { font-size: 14px; color: rgba(240,236,226,.85); max-width: 300px; line-height: 1.5;
-    opacity: 0; transform: translateY(10px); transition: opacity .6s ease, transform .6s ease; }
-  .right-line.show { opacity: 1; transform: translateY(0); }
-  .cta { border: 1px solid rgba(233,201,131,.7); color: #f2e6c2; font-size: 11px; letter-spacing: .12em;
-    text-transform: uppercase; padding: 13px 24px; border-radius: 2px; background: rgba(233,201,131,.06);
-    opacity: 0; transform: translateY(10px); transition: opacity .6s ease, transform .6s ease; }
-  .cta.show { opacity: 1; transform: translateY(0); }
-
-  .stagecount { position: absolute; right: 56px; top: 34px; z-index: 5; font-size: 11px; color: rgba(240,236,226,.55); letter-spacing: .1em; }
-  .stagecount b { color: #e9c983; font-weight: 500; }
-
-  .rail { position: absolute; right: 24px; top: 50%; transform: translateY(-50%); width: 2px; height: 160px;
-    background: rgba(240,236,226,.18); z-index: 4; border-radius: 2px; }
-  .rail-fill { width: 100%; background: #e9c983; height: 0%; border-radius: 2px; }
-
-  .scrollhint { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); z-index: 4;
-    color: rgba(240,236,226,.6); font-size: 10px; letter-spacing: .18em; text-transform: uppercase;
-    display: flex; flex-direction: column; align-items: center; gap: 8px; transition: opacity .4s ease; }
-  .scrollhint .chev { font-size: 14px; animation: bob 1.6s ease-in-out infinite; }
-  @keyframes bob { 0%,100% { transform: translateY(0); opacity: .5;} 50% { transform: translateY(6px); opacity: 1; } }
-
-  .after { background: #f4f1ea; padding: 120px 56px; text-align: center; color: #55524a; }
-  .after p { max-width: 560px; margin: 0 auto; font-size: 14px; line-height: 1.7; }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Белая гора — горный бутик-отель у Белухи</title>
+  <meta name="description" content="Горный бутик-отель в уединённой долине у подножия Белухи. 9 авторских студий, личный тур-батлер и кухня, которую готовят для вас.">
+  <link rel="canonical" href="https://whitemount.online/">
+  <meta property="og:title" content="Белая гора — место, куда едут за собой">
+  <meta property="og:description" content="Горный бутик-отель в уединённой долине у подножия Белухи.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://whitemount.online/">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
 
-<div class="loader" id="loader">
-  <div class="loader-text" id="loaderText">Загрузка кадров (CapCut 60fps)… 0%</div>
-  <div class="loader-track"><div class="loader-fill" id="loaderFill"></div></div>
-</div>
+  <!-- PRELOADER -->
+  <div class="preloader" id="preloader" aria-busy="true" aria-label="Загрузка">
+    <div class="preloader-sigil" id="preloaderSigil" aria-hidden="true">
+      <div class="preloader-sigil-draw" id="preloaderSigilDraw"></div>
+    </div>
+  </div>
 
-<div class="note">Прототип: + кросс-дисолв между соседними кадрами на canvas в реальном времени (без пере-рендера видео) — при быстром скролле кадры мягко перетекают друг в друга вместо жёсткой смены</div>
+  <!-- NAV -->
+  <header class="site-nav" id="siteNav">
+    <div class="site-nav-inner">
+      <a href="#top" class="nav-logo">Белая гора</a>
 
-<div class="hero-scroll" id="heroScroll">
-  <div class="hero-sticky">
-    <canvas id="stage"></canvas>
-    <div class="grad-top"></div>
-    <div class="grad-bl"></div>
-    <div class="grad-br"></div>
+      <nav class="nav-links" aria-label="Основная навигация">
+        <a href="#rooms">Номера</a>
+        <a href="#booking">Бронирование</a>
+        <a href="#programs">Программы</a>
+        <a href="#activities">Активности</a>
+        <a href="#gastro">Гастрономия</a>
+        <a href="#howto">Как добраться</a>
+      </nav>
 
-    <div class="nav">
-      <div class="logo">БЕЛАЯ ГОРА</div>
-      <div class="navright">
-        <ul class="menu"><li>Номера</li><li>Туры</li><li>Отзывы</li><li>Блог</li></ul>
-        <div class="book-btn">Бронировать</div>
+      <div class="nav-aside">
+        <a href="tel:+79635107585" class="nav-phone">+7 963 510 75 85</a>
+        <a href="https://t.me/white_mount" class="nav-social" target="_blank" rel="noopener noreferrer" aria-label="Telegram">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.7 3.6 2.9 10.5c-1.2.47-1.2 1.13-.2 1.42l4.56 1.42 1.74 5.33c.23.7.12.98.82.98.54 0 .78-.25 1.08-.54l2.6-2.52 5.4 3.98c.99.55 1.7.26 1.95-.92L22.4 5.2c.28-1.14-.42-1.66-1.7-1.6Z" fill="currentColor"/></svg>
+        </a>
+        <a href="https://wa.me/79635107585" class="nav-social" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12.04 2.2A9.8 9.8 0 0 0 2.2 12c0 1.73.45 3.4 1.3 4.88L2 22l5.28-1.38A9.8 9.8 0 0 0 12.04 21.8 9.8 9.8 0 0 0 21.8 12 9.8 9.8 0 0 0 12.04 2.2Zm0 17.9c-1.5 0-2.97-.4-4.26-1.16l-.3-.18-3.13.82.84-3.05-.2-.32a8.05 8.05 0 1 1 7.05 3.89Zm4.4-5.98c-.24-.12-1.42-.7-1.64-.78-.22-.08-.38-.12-.54.12-.16.24-.62.78-.76.94-.14.16-.28.18-.52.06-.24-.12-1.02-.38-1.94-1.2-.72-.64-1.2-1.42-1.34-1.66-.14-.24-.02-.37.1-.49.1-.1.24-.28.36-.42.12-.14.16-.24.24-.4.08-.16.04-.3-.02-.42-.06-.12-.54-1.3-.74-1.78-.2-.48-.4-.4-.54-.4h-.46c-.16 0-.42.06-.64.3-.22.24-.84.82-.84 2 0 1.18.86 2.32.98 2.48.12.16 1.7 2.6 4.12 3.64.58.25 1.02.4 1.37.51.58.18 1.1.16 1.52.1.46-.07 1.42-.58 1.62-1.14.2-.56.2-1.04.14-1.14-.06-.1-.22-.16-.46-.28Z" fill="currentColor"/></svg>
+        </a>
+        <a href="#booking" class="nav-cta">Бронировать</a>
+      </div>
+
+      <button class="nav-burger" type="button" aria-label="Меню" id="navBurger" aria-expanded="false" aria-controls="navDrawer">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </header>
+
+  <div class="nav-drawer" id="navDrawer" aria-hidden="true">
+    <nav class="nav-drawer-links" aria-label="Мобильная навигация">
+      <a href="#rooms">Номера</a>
+      <a href="#booking">Бронирование</a>
+      <a href="#programs">Программы</a>
+      <a href="#activities">Активности</a>
+      <a href="#gastro">Гастрономия</a>
+      <a href="#howto">Как добраться</a>
+      <a href="#contacts">Контакты</a>
+    </nav>
+    <div class="nav-drawer-aside">
+      <a href="tel:+79635107585" class="nav-drawer-phone">+7 963 510 75 85</a>
+      <a href="#booking" class="btn btn--hero nav-drawer-cta">Бронировать</a>
+    </div>
+  </div>
+
+  <main id="top">
+
+    <!-- HERO -->
+    <section class="hero-scroll" id="heroScroll" data-nav="dark" aria-label="Hero">
+      <div class="hero-sticky">
+        <canvas id="heroCanvas" aria-hidden="true"></canvas>
+        <div class="hero-grad-top"></div>
+        <div class="hero-grad-bl"></div>
+        <div class="hero-grad-br"></div>
+
+        <div class="hero-rail" aria-hidden="true">
+          <div class="hero-rail-fill" id="heroRailFill"></div>
+        </div>
+
+        <div class="hero-content" id="heroContent">
+          <h1 class="hero-title">
+            <span class="hero-title-line">Место, куда едут не за отелем,</span>
+            <span class="hero-title-line">а за собой</span>
+          </h1>
+          <p class="hero-desc">Горный бутик-отель в уединённой долине у подножия Белухи. 9 авторских студий, личный тур-батлер и кухня, которую готовят для вас — а не «для всех». Дикая природа Алтая здесь соседствует с комфортом, к которому вы привыкли, а тишина стоит того, чтобы за ней ехать.</p>
+          <a href="#booking" class="btn btn--hero">Забронировать <span class="arrow" aria-hidden="true">→</span></a>
+        </div>
+
+        <aside class="hero-ticker" id="heroTicker" aria-live="polite">
+          <div class="hero-ticker-media">
+            <img src="img/chalet-exterior.jpg" alt="" id="heroTickerImg">
+          </div>
+          <div class="hero-ticker-body">
+            <div class="hero-ticker-label" id="heroTickerLabel">Студии</div>
+            <div class="hero-ticker-viewport">
+              <div class="hero-ticker-track" id="heroTickerTrack">
+                <div class="hero-ticker-item is-active" data-title="Студии" data-img="img/chalet-exterior.jpg">9 авторских студий · 32 м² + терраса 22 м²</div>
+                <div class="hero-ticker-item" data-title="Тишина" data-img="img/valley.jpg">5 км до ближайших соседей — тишина как роскошь</div>
+                <div class="hero-ticker-item" data-title="Сервис" data-img="img/mountains.jpg">Личный тур-батлер · маршрут под ваш ритм</div>
+                <div class="hero-ticker-item" data-title="Гастрономия" data-img="img/gastro-cafe.jpg">Арт-кафе «Имуранка» · кухня под гостя</div>
+              </div>
+            </div>
+            <div class="hero-ticker-dots" id="heroTickerDots" aria-hidden="true"></div>
+          </div>
+        </aside>
+
+        <div class="hero-scroll-hint is-visible" id="heroScrollHint" aria-hidden="true">
+          <span class="hero-scroll-hint-label">Листайте вниз</span>
+          <span class="hero-scroll-hint-chevron" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" width="20" height="20">
+              <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 01 CONCEPT -->
+    <section class="section concept" id="concept" data-nav="dark">
+      <div class="concept-statements">
+        <p class="eyebrow">Концепция</p>
+        <p class="concept-line" data-reveal-line>Ближе к Белухе. Дальше от толпы.</p>
+        <p class="concept-line" data-reveal-line>Дикая природа. Домашний комфорт.</p>
+        <p class="concept-line" data-reveal-line>Тур-батлер: отдых без логистики.</p>
+        <p class="concept-line" data-reveal-line>Гастрономия как часть путешествия.</p>
+        <p class="concept-line is-finale" data-reveal-line>Место силы, к которому хочется возвращаться. Это не поездка. Это состояние.</p>
+      </div>
+      <div class="concept-visual">
+        <img src="img/chalet-exterior.jpg" alt="Шале Белая гора в горной долине" data-parallax>
+        <div class="concept-visual-caption">
+          <p class="eyebrow">У подножия Белухи</p>
+          <p class="concept-caption-text">Уединённая долина, где дикая природа Алтая встречается с сервисом бутик-отеля.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- BOOKING -->
+    <section class="section booking" id="booking" data-nav="light" aria-label="Бронирование">
+      <div class="booking-inner">
+        <div class="booking-head">
+          <p class="eyebrow">Бронирование</p>
+          <h2 class="section-title">Проверить наличие студий</h2>
+          <p class="section-desc">Выберите даты, гостей и студию — демо-форма, чтобы показать логику бронирования на сайте.</p>
+        </div>
+
+        <form class="booking-form" id="bookingForm" novalidate>
+          <div class="booking-fields">
+            <label class="booking-field">
+              <span class="booking-label">Заезд</span>
+              <input type="date" name="checkin" id="bookingCheckin" required>
+            </label>
+            <label class="booking-field">
+              <span class="booking-label">Выезд</span>
+              <input type="date" name="checkout" id="bookingCheckout" required>
+            </label>
+            <label class="booking-field">
+              <span class="booking-label">Гости</span>
+              <select name="guests" id="bookingGuests">
+                <option value="1">1 гость</option>
+                <option value="2" selected>2 гостя</option>
+                <option value="3">3 гостя</option>
+                <option value="4">4 гостя</option>
+              </select>
+            </label>
+            <button type="submit" class="btn btn--solid booking-submit" id="bookingSearch">
+              Найти студии
+            </button>
+          </div>
+          <p class="booking-hint" id="bookingHint" hidden></p>
+        </form>
+
+        <div class="booking-results" id="bookingResults" hidden>
+          <div class="booking-results-head">
+            <h3 class="booking-results-title">Доступные студии</h3>
+            <p class="booking-results-meta" id="bookingResultsMeta"></p>
+          </div>
+          <div class="booking-rooms" id="bookingRooms" role="listbox" aria-label="Выбор студии"></div>
+          <div class="booking-summary" id="bookingSummary" hidden>
+            <div class="booking-summary-copy">
+              <p class="booking-summary-label">Вы выбрали</p>
+              <p class="booking-summary-value" id="bookingSummaryValue"></p>
+            </div>
+            <button type="button" class="btn btn--about" id="bookingConfirm">Отправить запрос</button>
+          </div>
+        </div>
+
+        <div class="booking-done" id="bookingDone" hidden>
+          <p class="booking-done-title">Запрос принят</p>
+          <p class="booking-done-text" id="bookingDoneText"></p>
+          <button type="button" class="btn btn--solid" id="bookingReset">Новый поиск</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02 ADVANTAGES -->
+    <section class="section advantages" id="advantages" data-nav="dark">
+      <div class="section-head">
+        <h2 class="section-title">Почему сюда едут</h2>
+        <p class="section-desc">Шесть причин выбрать Белую гору: не ещё один отель в горах, а место, где меняется ритм.</p>
+      </div>
+      <div class="advantages-grid">
+        <article class="advantage">
+          <img src="img/activity-belukha.jpg" alt="Вид на Белуху" loading="lazy">
+          <div class="advantage-copy">
+            <span class="advantage-index">01</span>
+            <h3 class="advantage-title">Ближе к Белухе</h3>
+            <p class="advantage-text">Долетите, доедете или доплывёте до одной из самых почитаемых гор мира.</p>
+          </div>
+        </article>
+        <article class="advantage">
+          <img src="img/morning.jpg" alt="Утро в долине" loading="lazy">
+          <div class="advantage-copy">
+            <span class="advantage-index">02</span>
+            <h3 class="advantage-title">Тур-батлер</h3>
+            <p class="advantage-text">Личный ассистент и маршрут под вас, а не шаблон для группы.</p>
+          </div>
+        </article>
+        <article class="advantage">
+          <img src="img/chalet-exterior.jpg" alt="Шале Белая гора" loading="lazy">
+          <div class="advantage-copy">
+            <span class="advantage-index">03</span>
+            <h3 class="advantage-title">Комфорт и сервис</h3>
+            <p class="advantage-text">Дикая природа без компромиссов: сервис 4★ в сердце гор.</p>
+          </div>
+        </article>
+        <article class="advantage">
+          <img src="img/valley.jpg" alt="Долина Белой горы" loading="lazy">
+          <div class="advantage-copy">
+            <span class="advantage-index">04</span>
+            <h3 class="advantage-title">Чистый воздух и вода</h3>
+            <p class="advantage-text">Чистота долины подтверждена лабораторными исследованиями.</p>
+          </div>
+        </article>
+        <article class="advantage">
+          <img src="img/dusk.jpg" alt="Сумерки в горах" loading="lazy">
+          <div class="advantage-copy">
+            <span class="advantage-index">05</span>
+            <h3 class="advantage-title">Роскошь тишины</h3>
+            <p class="advantage-text">Уединение для тех, кто готов заехать дальше Манжерка и Чемала.</p>
+          </div>
+        </article>
+        <article class="advantage">
+          <img src="img/gastro-cafe.jpg" alt="Арт-кафе Имуранка" loading="lazy">
+          <div class="advantage-copy">
+            <span class="advantage-index">06</span>
+            <h3 class="advantage-title">Гастрономия</h3>
+            <p class="advantage-text">Авторское меню шефа на продуктах долины. Вкус, которого нет в городе.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 03 ROOMS -->
+    <section class="rooms" id="rooms" data-nav="dark">
+      <div class="rooms-pin-wrap" id="roomsPinWrap">
+        <div class="rooms-pin" id="roomsPin">
+          <div class="rooms-track" id="roomsTrack">
+
+            <div class="room-intro-slide">
+              <div class="rooms-intro-grid">
+                <div class="rooms-intro-copy">
+                  <span class="section-num">Номера</span>
+                  <h2 class="section-title">9 студий, 9 характеров Алтая</h2>
+                  <p class="section-desc">Ни один из наших номеров не похож на другой: каждый собран вокруг своей палитры, настроения и вида. Здесь вы выбираете не «категорию», а характер: лес, реку, минерал, легенду.</p>
+                </div>
+                <div class="rooms-intro-aside">
+                  <p class="rooms-intro-note">Все студии с двуспальной кроватью, кухней, гостиной, тёплым полом, шторами blackout и продуманным освещением.</p>
+                  <p class="rooms-intro-hint">Листайте дальше, чтобы смотреть студии</p>
+                </div>
+              </div>
+            </div>
+
+            <article class="room-slide">
+              <div class="room-media">
+                <img src="img/studio-rowan.jpg" alt="Студия Рябиновый лес" loading="lazy">
+                <span class="room-index">01 / 09</span>
+              </div>
+              <div class="room-info">
+                <span class="eyebrow">Студия</span>
+                <h3 class="room-name">Рябиновый лес</h3>
+                <p class="room-desc">Тёплая, лесная студия в палитре хвои и спелой рябины — для тех, кто ищет тишину и укрытие от всего.</p>
+                <p class="room-terrace">Собственная терраса 22 м²</p>
+                <ul class="room-amenities">
+                  <li>Двуспальная кровать</li>
+                  <li>Кухня</li>
+                  <li>Гостиная</li>
+                  <li>Тёплый пол</li>
+                  <li>Шторы blackout</li>
+                  <li>Продуманное освещение</li>
+                </ul>
+                <a href="#booking" class="btn btn--solid">Забронировать</a>
+              </div>
+            </article>
+
+            <article class="room-slide">
+              <div class="room-media">
+                <img src="img/studio-shaman.jpg" alt="Студия Сон шамана" loading="lazy">
+                <span class="room-index">02 / 09</span>
+              </div>
+              <div class="room-info">
+                <span class="eyebrow">Студия</span>
+                <h3 class="room-name">Сон шамана</h3>
+                <p class="room-desc">Атмосфера древних ритуалов и легенд Алтая — пространство, где тишина звучит иначе.</p>
+                <p class="room-terrace">Общая терраса 44 м² (со студией «Приют Хариуса»)</p>
+                <ul class="room-amenities">
+                  <li>Двуспальная кровать</li>
+                  <li>Кухня</li>
+                  <li>Гостиная</li>
+                  <li>Тёплый пол</li>
+                  <li>Шторы blackout</li>
+                  <li>Продуманное освещение</li>
+                </ul>
+                <a href="#booking" class="btn btn--solid">Забронировать</a>
+              </div>
+            </article>
+
+            <article class="room-slide">
+              <div class="room-media">
+                <img src="img/studio-harius.jpg" alt="Студия Приют Хариуса" loading="lazy">
+                <span class="room-index">03 / 09</span>
+              </div>
+              <div class="room-info">
+                <span class="eyebrow">Студия</span>
+                <h3 class="room-name">Приют Хариуса</h3>
+                <p class="room-desc">Глубокие оттенки речной воды и терракоты — студия для тех, кого зовёт Катунь.</p>
+                <p class="room-terrace">Общая терраса 44 м²</p>
+                <ul class="room-amenities">
+                  <li>Двуспальная кровать</li>
+                  <li>Кухня</li>
+                  <li>Гостиная</li>
+                  <li>Тёплый пол</li>
+                  <li>Шторы blackout</li>
+                  <li>Продуманное освещение</li>
+                </ul>
+                <a href="#booking" class="btn btn--solid">Забронировать</a>
+              </div>
+            </article>
+
+            <article class="room-slide">
+              <div class="room-media">
+                <img src="img/studio-katun.jpg" alt="Студия Верховья Катуни" loading="lazy">
+                <span class="room-index">04 / 09</span>
+              </div>
+              <div class="room-info">
+                <span class="eyebrow">Студия</span>
+                <h3 class="room-name">Верховья Катуни</h3>
+                <p class="room-desc">Бирюзовая свежесть истоков реки — светлая студия с характером горной воды.</p>
+                <p class="room-terrace">Собственная терраса 22 м²</p>
+                <ul class="room-amenities">
+                  <li>Двуспальная кровать</li>
+                  <li>Кухня</li>
+                  <li>Гостиная</li>
+                  <li>Тёплый пол</li>
+                  <li>Шторы blackout</li>
+                  <li>Продуманное освещение</li>
+                </ul>
+                <a href="#booking" class="btn btn--solid">Забронировать</a>
+              </div>
+            </article>
+
+            <article class="room-slide">
+              <div class="room-media">
+                <img src="img/studio-maral.jpg" alt="Студия Таинственный марал" loading="lazy">
+                <span class="room-index">05 / 09</span>
+              </div>
+              <div class="room-info">
+                <span class="eyebrow">Студия</span>
+                <h3 class="room-name">Таинственный марал</h3>
+                <p class="room-desc">Сизый лес и закатное золото — студия в палитре алтайского сумеречного света.</p>
+                <p class="room-terrace">Общая терраса 44 м²</p>
+                <ul class="room-amenities">
+                  <li>Двуспальная кровать</li>
+                  <li>Кухня</li>
+                  <li>Гостиная</li>
+                  <li>Тёплый пол</li>
+                  <li>Шторы blackout</li>
+                  <li>Продуманное освещение</li>
+                </ul>
+                <a href="#booking" class="btn btn--solid">Забронировать</a>
+              </div>
+            </article>
+
+            <article class="room-slide">
+              <div class="room-media">
+                <img src="img/studio-quartz.jpg" alt="Студия Розовый кварц" loading="lazy">
+                <span class="room-index">06 / 09</span>
+              </div>
+              <div class="room-info">
+                <span class="eyebrow">Студия</span>
+                <h3 class="room-name">Розовый кварц</h3>
+                <p class="room-desc">Выбор молодожёнов. Оттенки минерала романтики — мягкий свет и камерная атмосфера.</p>
+                <p class="room-terrace">Общая терраса 44 м²</p>
+                <ul class="room-amenities">
+                  <li>Двуспальная кровать</li>
+                  <li>Кухня</li>
+                  <li>Гостиная</li>
+                  <li>Тёплый пол</li>
+                  <li>Шторы blackout</li>
+                  <li>Продуманное освещение</li>
+                </ul>
+                <a href="#booking" class="btn btn--solid">Забронировать</a>
+              </div>
+            </article>
+
+            <article class="room-slide">
+              <div class="room-media">
+                <img src="img/studio-wagtail.jpg" alt="Студия Жёлтая трясогузка" loading="lazy">
+                <span class="room-index">07 / 09</span>
+              </div>
+              <div class="room-info">
+                <span class="eyebrow">Студия</span>
+                <h3 class="room-name">Жёлтая трясогузка</h3>
+                <p class="room-desc">Лимонный щербет, лайм и брызги ягодных красок — самая солнечная студия долины.</p>
+                <p class="room-terrace">Собственная терраса 22 м²</p>
+                <ul class="room-amenities">
+                  <li>Двуспальная кровать</li>
+                  <li>Кухня</li>
+                  <li>Гостиная</li>
+                  <li>Тёплый пол</li>
+                  <li>Шторы blackout</li>
+                  <li>Продуманное освещение</li>
+                </ul>
+                <a href="#booking" class="btn btn--solid">Забронировать</a>
+              </div>
+            </article>
+
+            <article class="room-slide">
+              <div class="room-media">
+                <img src="img/studio-tolono.jpg" alt="Студия Долина Толоно" loading="lazy">
+                <span class="room-index">08 / 09</span>
+              </div>
+              <div class="room-info">
+                <span class="eyebrow">Студия</span>
+                <h3 class="room-name">Долина Толоно</h3>
+                <p class="room-desc">В честь Каменных воинов урочища Толоно — студия с характером древней земли.</p>
+                <p class="room-terrace">Общая терраса 44 м²</p>
+                <ul class="room-amenities">
+                  <li>Двуспальная кровать</li>
+                  <li>Кухня</li>
+                  <li>Гостиная</li>
+                  <li>Тёплый пол</li>
+                  <li>Шторы blackout</li>
+                  <li>Продуманное освещение</li>
+                </ul>
+                <a href="#booking" class="btn btn--solid">Забронировать</a>
+              </div>
+            </article>
+
+            <article class="room-slide">
+              <div class="room-media">
+                <img src="img/studio-yarlu.jpg" alt="Студия Долина Ярлу" loading="lazy">
+                <span class="room-index">09 / 09</span>
+              </div>
+              <div class="room-info">
+                <span class="eyebrow">Студия</span>
+                <h3 class="room-name">Долина Ярлу</h3>
+                <p class="room-desc">Любимец гостей. Насыщенная янтарная палитра — тепло, глубина и свет вечерней долины.</p>
+                <p class="room-terrace">Общая терраса 44 м²</p>
+                <ul class="room-amenities">
+                  <li>Двуспальная кровать</li>
+                  <li>Кухня</li>
+                  <li>Гостиная</li>
+                  <li>Тёплый пол</li>
+                  <li>Шторы blackout</li>
+                  <li>Продуманное освещение</li>
+                </ul>
+                <a href="#booking" class="btn btn--solid">Забронировать</a>
+              </div>
+            </article>
+
+          </div>
+          <div class="rooms-progress" aria-hidden="true"><div class="rooms-progress-fill" id="roomsProgress"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 PROGRAMS -->
+    <section class="section programs" id="programs" data-nav="light">
+      <div class="section-head programs-head">
+        <div class="programs-head-copy">
+          <h2 class="section-title">Меню впечатлений</h2>
+          <p class="section-desc">9 программ: активные, творческие и концептуальные. Соберите путешествие под себя.</p>
+        </div>
+        <div class="programs-cats" role="tablist" aria-label="Категории программ">
+          <button class="cat-pill is-active" type="button" data-filter="all">Все</button>
+          <button class="cat-pill" type="button" data-filter="active">Активные</button>
+          <button class="cat-pill" type="button" data-filter="creative">Творческие</button>
+          <button class="cat-pill" type="button" data-filter="concept">Концептуальные</button>
+        </div>
+      </div>
+      <div class="programs-grid" id="programsRail">
+        <article class="program-card" data-cat="active">
+          <span class="program-cat">Активные</span>
+          <h3 class="program-title">Приключения в долине Белой горы</h3>
+          <p class="program-text">Трекинги, квесты и маршруты долины. Интенсивный формат для тех, кто хочет прожить Алтай телом.</p>
+          <div class="program-footer">
+            <div class="program-price">
+              <span class="program-price-label">от</span>
+              <span class="program-price-value">200 000 ₽</span>
+            </div>
+            <a href="#contacts" class="btn btn--program">Запросить</a>
+          </div>
+        </article>
+        <article class="program-card" data-cat="concept">
+          <span class="program-cat">Концептуальные</span>
+          <h3 class="program-title">Интенсивное оздоровление</h3>
+          <p class="program-text">Восстановление в ритме долины: воздух, вода, тишина и сопровождение на нужный срок.</p>
+          <div class="program-footer">
+            <div class="program-price">
+              <span class="program-price-label">от</span>
+              <span class="program-price-value">75 000 ₽</span>
+              <span class="program-price-note">до 225 000 ₽</span>
+            </div>
+            <a href="#contacts" class="btn btn--program">Запросить</a>
+          </div>
+        </article>
+        <article class="program-card" data-cat="active">
+          <span class="program-cat">Активные</span>
+          <h3 class="program-title">Эко-волонтёрский тур</h3>
+          <p class="program-text">Участие в жизни долины: полезный труд, природа и ощущение, что вы здесь не только гость.</p>
+          <div class="program-footer">
+            <div class="program-price">
+              <span class="program-price-label">от</span>
+              <span class="program-price-value">40 000 ₽</span>
+            </div>
+            <a href="#contacts" class="btn btn--program">Запросить</a>
+          </div>
+        </article>
+        <article class="program-card" data-cat="creative">
+          <span class="program-cat">Творческие</span>
+          <h3 class="program-title">Музыкальная терапия</h3>
+          <p class="program-text">Звук как практика присутствия. Камерный формат в пространстве гор и тишины.</p>
+          <div class="program-footer">
+            <div class="program-price">
+              <span class="program-price-label">от</span>
+              <span class="program-price-value">200 000 ₽</span>
+            </div>
+            <a href="#contacts" class="btn btn--program">Запросить</a>
+          </div>
+        </article>
+        <article class="program-card" data-cat="concept">
+          <span class="program-cat">Концептуальные</span>
+          <h3 class="program-title">Тайна Уймонской долины</h3>
+          <p class="program-text">Исследовательский маршрут по местам силы Уймона: история, легенды и живой ландшафт.</p>
+          <div class="program-footer">
+            <div class="program-price">
+              <span class="program-price-label">от</span>
+              <span class="program-price-value">90 000 ₽</span>
+              <span class="program-price-note">до 160 000 ₽</span>
+            </div>
+            <a href="#contacts" class="btn btn--program">Запросить</a>
+          </div>
+        </article>
+        <article class="program-card" data-cat="creative">
+          <span class="program-cat">Творческие</span>
+          <h3 class="program-title">Творческий кемп</h3>
+          <p class="program-text">Пространство для работы и вдохновения: мастерские, диалоги и виды, которые собирают внимание.</p>
+          <div class="program-footer">
+            <div class="program-price">
+              <span class="program-price-label">от</span>
+              <span class="program-price-value">190 000 ₽</span>
+            </div>
+            <a href="#contacts" class="btn btn--program">Запросить</a>
+          </div>
+        </article>
+        <article class="program-card" data-cat="concept">
+          <span class="program-cat">Концептуальные</span>
+          <h3 class="program-title">Женский тур</h3>
+          <p class="program-text">Камерный заезд для женщин: практики, разговоры и маршрут вокруг мягкой силы.</p>
+          <div class="program-footer">
+            <div class="program-price">
+              <span class="program-price-label">от</span>
+              <span class="program-price-value">200 000 ₽</span>
+            </div>
+            <a href="#contacts" class="btn btn--program">Запросить</a>
+          </div>
+        </article>
+        <article class="program-card" data-cat="active">
+          <span class="program-cat">Активные</span>
+          <h3 class="program-title">Мужской заезд</h3>
+          <p class="program-text">Сильный формат без суеты: маршруты, воздух, честный ритм и компания единомышленников.</p>
+          <div class="program-footer">
+            <div class="program-price">
+              <span class="program-price-label">от</span>
+              <span class="program-price-value">200 000 ₽</span>
+            </div>
+            <a href="#contacts" class="btn btn--program">Запросить</a>
+          </div>
+        </article>
+        <article class="program-card" data-cat="concept">
+          <span class="program-cat">Концептуальные</span>
+          <h3 class="program-title">Сонный тур</h3>
+          <p class="program-text">Для тех, кто приезжает выспаться по-настоящему. В тишине, к которой не привык город.</p>
+          <div class="program-footer">
+            <div class="program-price">
+              <span class="program-price-label">от</span>
+              <span class="program-price-value">120 000 ₽</span>
+            </div>
+            <a href="#contacts" class="btn btn--program">Запросить</a>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 05 ACTIVITIES -->
+    <section class="section activities" id="activities" data-nav="dark">
+      <div class="activities-layout">
+        <div class="activities-copy">
+          <span class="section-num">Активности</span>
+          <h2 class="section-title">Что можно сделать в долине</h2>
+          <p class="section-desc">От трекингов и рафтинга до полётов и пантовых ванн — активности собирает ваш тур-батлер под настроение и сезон.</p>
+        </div>
+        <ul class="activity-list" id="activityList">
+          <li class="activity-item" data-img="img/activity-belukha.jpg"><span class="activity-name">Трекинги</span><span class="activity-num">01</span></li>
+          <li class="activity-item" data-img="img/valley.jpg"><span class="activity-name">Квесты с аудиогидом</span><span class="activity-num">02</span></li>
+          <li class="activity-item" data-img="img/mountains.jpg"><span class="activity-name">Вертолётные прогулки</span><span class="activity-num">03</span></li>
+          <li class="activity-item" data-img="img/dusk.jpg"><span class="activity-name">Квадроциклы и снегоходы</span><span class="activity-num">04</span></li>
+          <li class="activity-item" data-img="img/valley.jpg"><span class="activity-name">Конные маршруты</span><span class="activity-num">05</span></li>
+          <li class="activity-item" data-img="img/activity-raft.jpg"><span class="activity-name">Рафтинг</span><span class="activity-num">06</span></li>
+          <li class="activity-item" data-img="img/activity-belukha.jpg"><span class="activity-name">Подъём к Белухе</span><span class="activity-num">07</span></li>
+          <li class="activity-item" data-img="img/activity-balloon.jpg"><span class="activity-name">Полёты на воздушном шаре</span><span class="activity-num">08</span></li>
+          <li class="activity-item" data-img="img/mountains.jpg"><span class="activity-name">Мультинские озёра</span><span class="activity-num">09</span></li>
+          <li class="activity-item" data-img="img/activity-raft.jpg"><span class="activity-name">Рыбалка на хариуса</span><span class="activity-num">10</span></li>
+          <li class="activity-item" data-img="img/dusk.jpg"><span class="activity-name">Пантовые ванны</span><span class="activity-num">11</span></li>
+          <li class="activity-item" data-img="img/morning.jpg"><span class="activity-name">Мастер-классы и концерты</span><span class="activity-num">12</span></li>
+        </ul>
+      </div>
+      <div class="activity-cursor" id="activityCursor" aria-hidden="true">
+        <img src="img/activity-belukha.jpg" alt="" id="activityCursorImg">
+      </div>
+    </section>
+
+    <!-- 06 BUTLER -->
+    <section class="section butler" id="butler" data-nav="dark">
+      <div class="butler-grid">
+        <div class="butler-visual">
+          <img src="img/mountains.jpg" alt="Горный пейзаж долины" loading="lazy">
+        </div>
+        <div class="butler-copy">
+          <span class="section-num">Сервис</span>
+          <h2 class="section-title">Ваш личный тур-батлер</h2>
+          <p class="section-desc">Не групповой гид и не «всё включено». Личный ассистент держит маршрут и детали — вы занимаетесь только собой.</p>
+          <div class="butler-points">
+            <div class="butler-point">
+              <span class="butler-point-num">01</span>
+              <div>
+                <h3>До приезда</h3>
+                <p>Подбор студии, программы и трансфера. Ответы до того, как вы сядете в самолёт.</p>
+              </div>
+            </div>
+            <div class="butler-point">
+              <span class="butler-point-num">02</span>
+              <div>
+                <h3>В пути</h3>
+                <p>Рейсы, дорога, встреча — вы всегда знаете, где вы и что дальше.</p>
+              </div>
+            </div>
+            <div class="butler-point">
+              <span class="butler-point-num">03</span>
+              <div>
+                <h3>На месте</h3>
+                <p>Маршрут дня, активности и стол собраны под ваш ритм.</p>
+              </div>
+            </div>
+            <div class="butler-point">
+              <span class="butler-point-num">04</span>
+              <div>
+                <h3>В любой ситуации</h3>
+                <p>Погода или планы сдвинулись — батлер пересобирает день.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 07 GASTRO -->
+    <section class="gastro" id="gastro" data-nav="dark">
+      <div class="gastro-panel">
+        <img src="img/gastro-cafe.jpg" alt="Арт-кафе Имуранка" loading="lazy">
+        <div class="gastro-copy">
+          <span class="section-num">Гастрономия</span>
+          <h2 class="section-title">Мы готовим для вас, а не «для всех»</h2>
+          <p class="section-desc" style="color: var(--cream-muted);">Арт-кафе «Имуранка» — авторское меню на продуктах долины. Здесь нет конвейера и «стандартного завтрака»: кухня слышит вас так же внимательно, как тур-батлер.</p>
+        </div>
+      </div>
+      <div class="gastro-secondary">
+        <div class="gastro-secondary-media">
+          <img src="img/gastro-river.jpg" alt="Ужин на берегу реки" loading="lazy">
+        </div>
+        <div class="gastro-secondary-text">
+          <span class="section-num">Open-air</span>
+          <h3 class="gastro-subhead">Иногда лучший ресторан это берег реки</h3>
+          <p class="gastro-subdesc">Пикники и ужины на природе: костёр, звук воды и блюда, которые имеют смысл именно здесь.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 08 ABOUT -->
+    <section class="section about" id="about" data-nav="light">
+      <div class="about-grid">
+        <div class="about-visual">
+          <img src="img/chalet-exterior.jpg" alt="Шале Белая гора у подножия Белухи" loading="lazy">
+        </div>
+        <div class="about-copy">
+          <span class="section-num">Отель</span>
+          <h2 class="section-title">Белая гора у подножия Белухи</h2>
+          <p class="section-desc">Горный бутик-отель в селе Тюнгур. Не сеть и не массовый курорт: девять авторских студий, личный тур-батлер и кухня арт-кафе «Имуранка».</p>
+          <ul class="about-facts">
+            <li>
+              <span class="about-fact-value">9</span>
+              <span class="about-fact-label">студий со своими характерами и террасами</span>
+            </li>
+            <li>
+              <span class="about-fact-value">5 км</span>
+              <span class="about-fact-label">до ближайших соседей. Тишина как роскошь</span>
+            </li>
+            <li>
+              <span class="about-fact-value">4★</span>
+              <span class="about-fact-label">сервис в дикой природе Алтая</span>
+            </li>
+            <li>
+              <span class="about-fact-value">1</span>
+              <span class="about-fact-label">личный тур-батлер на ваш заезд</span>
+            </li>
+          </ul>
+          <p class="about-address">с. Тюнгур, ул. Белая гора, зд. 11 · whitemount.online</p>
+          <a href="#contacts" class="btn btn--about">Оставить заявку <span class="arrow" aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 09 REVIEWS -->
+    <section class="section reviews" id="reviews" data-nav="light">
+      <div class="section-head">
+        <h2 class="section-title">Говорят гости</h2>
+        <p class="section-desc">Короткие впечатления тех, кто приезжал за тишиной и оставался дольше.</p>
+      </div>
+      <div class="reviews-grid">
+        <blockquote class="review-card">
+          <p class="review-headline">Тишина как сцена</p>
+          <p class="review-body">После гастролей нужна была не «передышка», а настоящее обнуление. Здесь воздух другой, и ты наконец слышишь себя.</p>
+          <cite class="review-attr">Антон Ч. · артист Cirque du Soleil</cite>
+        </blockquote>
+        <blockquote class="review-card">
+          <p class="review-headline">Сервис без суеты</p>
+          <p class="review-body">Редко где логистика настолько невидима. Ты просто живёшь, а маршрут, стол и детали уже собраны.</p>
+          <cite class="review-attr">Сергей К. · основатель компании</cite>
+        </blockquote>
+        <blockquote class="review-card">
+          <p class="review-headline">Долина как декорация</p>
+          <p class="review-body">Свет, фактуры и расстояние до соседей работают на атмосферу. Приехал на пару дней и остался дольше.</p>
+          <cite class="review-attr">Илья М. · актёр</cite>
+        </blockquote>
+        <blockquote class="review-card">
+          <p class="review-headline">Детали, которые чувствуешь</p>
+          <p class="review-body">Каждая студия со своим характером. Не шаблонный горный номер, а продуманное пространство.</p>
+          <cite class="review-attr">Мария Л. · дизайнер</cite>
+        </blockquote>
+      </div>
+    </section>
+
+    <!-- 10 HOW TO GET -->
+    <section class="howto" id="howto" data-nav="dark">
+      <div class="howto-bg">
+        <img src="img/mountains.jpg" alt="Дорога к Белой горе" loading="lazy">
+      </div>
+      <div class="howto-content">
+        <div class="howto-head">
+          <span class="section-num">Как добраться</span>
+          <h2 class="section-title">Дорога сюда уже часть путешествия</h2>
+          <p class="section-desc">Самолёт, авто, трансфер или вертолёт. Тур-батлер соберёт логистику до двери студии.</p>
+        </div>
+        <div class="howto-ways">
+          <article class="howto-way">
+            <span class="howto-way-label">Самолёт</span>
+            <h3>До Горно-Алтайска</h3>
+            <p>Рейсы в Горно-Алтайск, далее трансфер в долину.</p>
+          </article>
+          <article class="howto-way">
+            <span class="howto-way-label">Авто</span>
+            <h3>Своим ходом</h3>
+            <p>Через Чуйский тракт и дальше в Тюнгур.</p>
+          </article>
+          <article class="howto-way">
+            <span class="howto-way-label">Трансфер</span>
+            <h3>Дверь в дверь</h3>
+            <p>От аэропорта или города прямо к отелю.</p>
+          </article>
+          <article class="howto-way">
+            <span class="howto-way-label">Вертолёт</span>
+            <h3>С воздуха</h3>
+            <p>Увидеть Белуху ещё до заселения.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 11 B2B + LOYALTY -->
+    <section class="section partners" id="partners" data-nav="light">
+      <div class="section-head">
+        <h2 class="section-title">Партнёрам и постоянным гостям</h2>
+        <p class="section-desc">B2B-программа и система лояльности для агентств, корпораций и тех, кто возвращается в долину.</p>
+      </div>
+      <div class="partners-grid">
+        <article class="partner-card">
+          <span class="section-num">B2B</span>
+          <h3 class="card-title">Партнёрская программа</h3>
+          <p class="card-desc">Для тревел-агентств, корпораций и организаторов заездов: прозрачные условия и персональный контакт.</p>
+          <ul class="partner-list">
+            <li>Индивидуальные условия размещения и программ</li>
+            <li>Приоритетное бронирование в высокий сезон</li>
+            <li>Сопровождение тур-батлера для групп</li>
+            <li>Материалы и контент для продвижения</li>
+            <li>Единая точка контакта по B2B-запросам</li>
+          </ul>
+          <a href="mailto:b2b@whitemount.online" class="btn btn--partner">Стать партнёром <span class="arrow" aria-hidden="true">→</span></a>
+        </article>
+        <article class="loyalty-card">
+          <span class="section-num">Loyalty</span>
+          <h3 class="card-title">Программа лояльности</h3>
+          <p class="card-desc">Чем чаще вы возвращаетесь, тем ощутимее привилегии.</p>
+          <div class="loyalty-steps">
+            <div class="loyalty-step">
+              <span class="loyalty-pct">5%</span>
+              <div>
+                <h3>Первый возврат</h3>
+                <p>Скидка на проживание при повторном бронировании.</p>
+              </div>
+            </div>
+            <div class="loyalty-step">
+              <span class="loyalty-pct">10%</span>
+              <div>
+                <h3>Постоянный гость</h3>
+                <p>Увеличенная скидка и приоритет при выборе студии.</p>
+              </div>
+            </div>
+            <div class="loyalty-step">
+              <span class="loyalty-pct">15%</span>
+              <div>
+                <h3>Свой в долине</h3>
+                <p>Максимальная привилегия и персональные предложения сезона.</p>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 12 VALLEY -->
+    <section class="valley" id="valley" data-nav="dark">
+      <div class="valley-bg">
+        <img src="img/valley.jpg" alt="Долина Белой горы" loading="lazy">
+      </div>
+      <div class="valley-content">
+        <span class="section-num">Долина</span>
+        <h2 class="section-title">Больше чем отель: начало курорта</h2>
+        <p class="section-desc">Бутик-отель — первая точка проекта. Мы строим место силы с долгим горизонтом: сервисом, маршрутами и атмосферой, к которой хочется возвращаться.</p>
+        <a href="#contacts" class="btn">Узнать о проекте <span class="arrow" aria-hidden="true">→</span></a>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER / CONTACTS -->
+  <footer class="site-footer" id="contacts" data-nav="dark">
+    <div class="footer-logo" aria-label="Белая гора">Белая гора</div>
+    <div class="footer-grid">
+      <div class="footer-block">
+        <h3>Контакты</h3>
+        <a href="tel:+79635107585">+7 963 510 75 85</a>
+        <a href="tel:+79139945658">+7 913 994 56 58</a>
+        <a href="mailto:whitemountaltai@yandex.ru">whitemountaltai@yandex.ru</a>
+        <p style="margin-top: 16px;">с. Тюнгур, ул. Белая гора, зд. 11</p>
+      </div>
+      <div class="footer-block">
+        <h3>B2B</h3>
+        <a href="tel:+79255241924">+7 925 524 19 24</a>
+        <a href="mailto:b2b@whitemount.online">b2b@whitemount.online</a>
+      </div>
+      <div class="footer-block">
+        <h3>Навигация</h3>
+        <a href="#rooms">Номера</a>
+        <a href="#programs">Программы</a>
+        <a href="#howto">Как добраться</a>
+        <a href="#partners">Партнёрам</a>
       </div>
     </div>
-
-    <div class="stagecount"><b id="stageNum">01</b> / 03</div>
-    <div class="rail"><div class="rail-fill" id="railFill"></div></div>
-
-    <div class="corner-left">
-      <div class="eyebrow" id="eyebrow"><span id="eyebrowText">Белая гора</span></div>
-      <h1 id="headline">Ближе к Белухе.<br>Дальше от толпы.</h1>
+    <div class="footer-bottom">
+      <p>© Белая гора · whitemount.online</p>
+      <p class="footer-registry">Реестр: С042025019152</p>
     </div>
+  </footer>
 
-    <div class="corner-right">
-      <div class="right-line" id="rightLine">5 км до ближайших соседей — и один перелёт до священной горы</div>
-      <div class="cta" id="ctaBtn" style="opacity:0"></div>
-    </div>
-
-    <div class="scrollhint" id="scrollHint"><div>Scroll</div><div class="chev">⌄</div></div>
-  </div>
-</div>
-
-<div class="after">
-  <p>Здесь hero-секция заканчивается и начинается остальной контент сайта.</p>
-</div>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
-
-<script>
-const FRAME_COUNT = 304;
-const framePath = i => 'seq_capcut_4k/f_' + String(i).padStart(3, '0') + '.jpg';
-
-const stages = [
-  { at: 0.00, eyebrow: "Белая гора", headline: "Ближе к Белухе.<br>Дальше от толпы.",
-    right: "5 км до ближайших соседей — и один перелёт до священной горы", cta: "" },
-  { at: 0.34, eyebrow: "Место, не для всех", headline: "Дикая природа.<br>Домашний комфорт.",
-    right: "9 авторских студий у подножия Белухи", cta: "" },
-  { at: 0.67, eyebrow: "Место силы", headline: "Это не поездка.<br>Это состояние.",
-    right: "", cta: "Смотреть номера →" }
-];
-
-const canvas = document.getElementById('stage');
-const ctx = canvas.getContext('2d');
-const railFill = document.getElementById('railFill');
-const scrollHint = document.getElementById('scrollHint');
-const eyebrow = document.getElementById('eyebrow');
-const eyebrowText = document.getElementById('eyebrowText');
-const headline = document.getElementById('headline');
-const rightLine = document.getElementById('rightLine');
-const ctaBtn = document.getElementById('ctaBtn');
-const stageNum = document.getElementById('stageNum');
-const loader = document.getElementById('loader');
-const loaderFill = document.getElementById('loaderFill');
-const loaderText = document.getElementById('loaderText');
-
-const images = new Array(FRAME_COUNT);
-let loadedCount = 0;
-const loadPromises = [];
-
-for (let i = 1; i <= FRAME_COUNT; i++) {
-  const img = new Image();
-  img.src = framePath(i);
-  images[i - 1] = img;
-  const p = (img.decode ? img.decode().catch(() => new Promise(res => { img.onload = img.onerror = res; })) : new Promise(res => { img.onload = img.onerror = res; }))
-    .then(() => {
-      loadedCount++;
-      const pct = Math.round((loadedCount / FRAME_COUNT) * 100);
-      loaderFill.style.width = pct + '%';
-      loaderText.textContent = 'Загрузка кадров… ' + pct + '%';
-    });
-  loadPromises.push(p);
-}
-
-const CANVAS_SCALE = Math.min(window.devicePixelRatio || 1, 2);
-function resizeCanvas() {
-  canvas.width = window.innerWidth * CANVAS_SCALE;
-  canvas.height = window.innerHeight * CANVAS_SCALE;
-}
-resizeCanvas();
-window.addEventListener('resize', resizeCanvas);
-
-let lastKey = '';
-function drawCover(img, cw, ch) {
-  const iw = img.naturalWidth, ih = img.naturalHeight;
-  const scale = Math.max(cw / iw, ch / ih);
-  const dw = iw * scale, dh = ih * scale;
-  const dx = (cw - dw) / 2, dy = (ch - dh) / 2;
-  ctx.drawImage(img, dx, dy, dw, dh);
-}
-function drawFrame(floatIdx, force) {
-  const maxI = FRAME_COUNT - 1;
-  const clamped = Math.min(maxI, Math.max(0, floatIdx));
-  const i0 = Math.floor(clamped);
-  const i1 = Math.min(maxI, i0 + 1);
-  const t = clamped - i0;
-  const key = i0 + ':' + Math.round(t * 20);
-  if (key === lastKey && !force) return;
-  const imgA = images[i0];
-  if (!imgA || !imgA.naturalWidth) return;
-  lastKey = key;
-  const cw = canvas.width, ch = canvas.height;
-  ctx.clearRect(0, 0, cw, ch);
-  ctx.globalAlpha = 1;
-  drawCover(imgA, cw, ch);
-  const imgB = images[i1];
-  if (t > 0.01 && i1 !== i0 && imgB && imgB.naturalWidth) {
-    ctx.globalAlpha = t;
-    drawCover(imgB, cw, ch);
-    ctx.globalAlpha = 1;
-  }
-}
-
-let currentStage = -1;
-function setStage(i) {
-  if (i === currentStage) return;
-  currentStage = i;
-  const s = stages[i];
-  eyebrow.classList.remove('show');
-  headline.classList.remove('show');
-  rightLine.classList.remove('show');
-  ctaBtn.classList.remove('show');
-  setTimeout(() => {
-    eyebrowText.textContent = s.eyebrow;
-    headline.innerHTML = s.headline;
-    rightLine.textContent = s.right;
-    ctaBtn.textContent = s.cta;
-    eyebrow.classList.add('show');
-    headline.classList.add('show');
-    if (s.right) rightLine.classList.add('show');
-    if (s.cta) ctaBtn.classList.add('show');
-  }, 160);
-  stageNum.textContent = '0' + (i + 1);
-}
-
-function renderAtProgress(progress) {
-  const floatIdx = progress * (FRAME_COUNT - 1);
-  drawFrame(floatIdx);
-  railFill.style.height = (progress * 100) + '%';
-  scrollHint.style.opacity = progress > 0.02 ? 0 : 1;
-  let stageIdx = 0;
-  for (let i = 0; i < stages.length; i++) if (progress >= stages[i].at) stageIdx = i;
-  setStage(stageIdx);
-}
-
-Promise.all(loadPromises).then(() => {
-  drawFrame(0.0001, true);
-  loader.style.opacity = '0';
-  setTimeout(() => loader.style.display = 'none', 500);
-  initScroll();
-});
-
-function initScroll() {
-  gsap.registerPlugin(ScrollTrigger);
-
-  const lenis = new Lenis({
-    duration: 1.1,
-    easing: (t) => 1 - Math.pow(1 - t, 3),
-    smoothWheel: true,
-    smoothTouch: false,
-    autoRaf: false
-  });
-
-  lenis.on('scroll', ScrollTrigger.update);
-
-  gsap.ticker.add((time) => { lenis.raf(time * 1000); });
-  gsap.ticker.lagSmoothing(0);
-
-  ScrollTrigger.create({
-    trigger: '#heroScroll',
-    start: 'top top',
-    end: 'bottom bottom',
-    scrub: 1,
-    onUpdate: (self) => renderAtProgress(self.progress)
-  });
-}
-</script>
-
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
+  <script src="js/main.js"></script>
+  <script src="js/booking.js"></script>
 </body>
 </html>
