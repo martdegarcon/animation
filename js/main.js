@@ -437,7 +437,7 @@
 
     const mm = gsap.matchMedia();
 
-    mm.add("(min-width: 961px)", () => {
+    mm.add("(min-width: 1601px)", () => {
       const getScrollAmount = () => {
         const total = roomsTrack.scrollWidth;
         return -(total - window.innerWidth);
